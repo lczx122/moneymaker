@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { getStripe } from '@/lib/stripe';
-import { provisionKey } from '@/lib/keys';
+import { getRedis, provisionKey } from '@/lib/keys';
 
 export const metadata: Metadata = {
   title: 'Welcome to Pro',
@@ -12,16 +12,41 @@ export const dynamic = 'force-dynamic';
 
 async function getKey(sessionId: string): Promise<{ key?: string; error?: string }> {
   const stripe = getStripe();
-  if (!stripe) return { error: 'Payments are not configured on this deployment yet.' };
+  if (!stripe) {
+    return {
+      error:
+        'Setup incomplete: STRIPE_SECRET_KEY is not set on this deployment. Add it in Netlify → Site configuration → Environment variables, redeploy, then reload this page — your payment is safe and your key will appear here.',
+    };
+  }
+  if (!getRedis()) {
+    return {
+      error:
+        'Setup incomplete: key storage is not configured. Set UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN in Netlify → Site configuration → Environment variables, redeploy, then reload this page — your payment is safe and your key will appear here.',
+    };
+  }
+
+  let session;
   try {
-    const session = await stripe.checkout.sessions.retrieve(sessionId);
-    if (session.payment_status !== 'paid' || !session.customer) {
-      return { error: 'This checkout session has not been paid.' };
-    }
+    session = await stripe.checkout.sessions.retrieve(sessionId);
+  } catch (err) {
+    console.error('welcome: session lookup failed', err);
+    return {
+      error:
+        'Stripe could not find this checkout session. The most common cause: the payment link and STRIPE_SECRET_KEY are in different modes (a test-mode purchase needs the test secret key; a live purchase needs the live one). Fix the key in Netlify, redeploy, and reload this page.',
+    };
+  }
+  if (session.payment_status !== 'paid' || !session.customer) {
+    return { error: 'This checkout session has not been paid.' };
+  }
+
+  try {
     return { key: await provisionKey(String(session.customer)) };
   } catch (err) {
     console.error('welcome provisioning failed', err);
-    return { error: 'We could not verify your checkout session. Your payment is safe — please contact support with your Stripe receipt.' };
+    return {
+      error:
+        'Payment verified, but storing your key failed (the key store may be unreachable). Your payment is safe — reload this page in a minute, and if it persists contact support with your Stripe receipt.',
+    };
   }
 }
 
