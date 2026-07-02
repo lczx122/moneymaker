@@ -7,14 +7,14 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'Serenity — a calm stock tracker',
-    template: '%s — Serenity',
+    default: 'Serenity Signal — trader feed analytics',
+    template: '%s — Serenity Signal',
   },
   description:
-    'A calm, no-account stock tracker. Watch tickers, follow your portfolio and read gentle charts — no API keys, no sign-up, your data stays in your browser.',
+    "Live analytics on @aleabitoreddit's X feed for stock traders: sentiment analysis, ticker leaderboards, posting patterns and engagement — visualized and always up to date.",
   openGraph: {
-    title: 'Serenity — a calm stock tracker',
-    description: 'Watch the market without the noise. No account, no keys, data stays in your browser.',
+    title: 'Serenity Signal — trader feed analytics',
+    description: 'Sentiment, tickers, timing and engagement from a trader’s X feed, visualized.',
   },
 };
 
@@ -26,19 +26,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <div className="container nav-inner">
             <Link href="/" className="logo">
               <span className="logo-mark" aria-hidden />
-              Serenity
+              Serenity Signal
             </Link>
-            <span className="nav-tag">a calm stock tracker</span>
+            <span className="nav-tag">reading @aleabitoreddit for traders</span>
           </div>
         </nav>
         {children}
         <footer className="footer">
           <div className="container footer-inner">
-            <span>Prices are delayed and for information only — not investment advice.</span>
-            <span>
-              Data via <a href="https://stooq.com" rel="noreferrer" target="_blank">stooq.com</a> · watchlist lives
-              in your browser
-            </span>
+            <span>Sentiment scores are lexicon-based estimates — not investment advice.</span>
+            <span>Auto-refreshes every 2 minutes</span>
           </div>
         </footer>
       </body>

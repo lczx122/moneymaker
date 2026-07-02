@@ -1,29 +1,42 @@
-/** Shared shapes between the API routes and the client. */
+/** Shared shapes between the feed API and the dashboard. */
 
-export interface Quote {
-  /** Symbol as the user entered it, upper-cased (e.g. "AAPL"). */
-  symbol: string;
-  name?: string;
-  /** Trading date of the price, YYYY-MM-DD. */
-  date?: string;
-  time?: string;
-  open?: number;
-  high?: number;
-  low?: number;
-  /** Last traded price. Undefined when the feed has no data for the symbol. */
-  price?: number;
-  volume?: number;
-  /** True when this quote is generated sample data (market feed unreachable). */
-  demo?: boolean;
+export type SentimentLabel = 'bullish' | 'neutral' | 'bearish';
+
+export interface Sentiment {
+  /** Normalized score in [-1, 1]; positive = bullish. */
+  score: number;
+  label: SentimentLabel;
+  /** Lexicon hits that drove the score, for the post inspector. */
+  terms: string[];
 }
 
-export interface HistoryPoint {
-  date: string;
-  close: number;
+export interface PostMetrics {
+  likes: number;
+  reposts: number;
+  replies: number;
+  quotes: number;
 }
 
-export interface HistoryResponse {
-  symbol: string;
-  points: HistoryPoint[];
-  demo?: boolean;
+export interface Post {
+  id: string;
+  text: string;
+  /** ISO timestamp. */
+  createdAt: string;
+  metrics: PostMetrics;
+  /** Cashtags mentioned, upper-cased without `$`. */
+  tickers: string[];
+  sentiment: Sentiment;
 }
+
+export interface FeedResponse {
+  source: 'live' | 'sample';
+  username: string;
+  displayName: string;
+  fetchedAt: string;
+  postCount: number;
+  posts: Post[];
+  /** Present when live fetching failed and we fell back to sample data. */
+  note?: string;
+}
+
+export const engagement = (m: PostMetrics) => m.likes + m.reposts * 2 + m.replies + m.quotes;

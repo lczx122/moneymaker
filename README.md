@@ -1,39 +1,52 @@
-# Serenity 🌿
+# Serenity Signal 📡
 
-**A calm stock tracker.** Watch the tickers you care about, note what you hold, and let the rest of the noise go. No account, no API keys, no database — your watchlist lives in your browser.
+**A trader-focused analytics dashboard for [@aleabitoreddit](https://x.com/aleabitoreddit)'s X feed.** Every post is pulled, scored and visualized — sentiment, tickers, timing, engagement — and the dashboard keeps itself up to date.
 
-## Features
+## What it analyzes
 
-- **Watchlist** — add any ticker (`AAPL`, `VTI`, `BRK-B`, `SAP.DE`, `^SPX`); quotes refresh every minute
-- **Portfolio** — optionally record shares and average cost per holding to see value, day change and all-time gain
-- **Gentle charts** — sparklines on every row, expandable 1M / 3M / 1Y charts, all dependency-free SVG
-- **No accounts, no keys** — market data comes from [stooq.com](https://stooq.com)'s free CSV endpoints; the watchlist persists in `localStorage`
-- **Graceful offline mode** — if the market feed is unreachable, the app switches to clearly-labelled deterministic sample data instead of breaking
-
-## Stack
-
-Next.js (App Router, TypeScript) · plain CSS · zero client-side dependencies beyond React. Two small API routes proxy Stooq and normalize its CSV:
-
-| Route | Purpose |
+| Analysis | Where it shows up |
 | --- | --- |
-| `GET /api/quote?symbols=AAPL,MSFT` | Delayed snapshot quotes (≤30 symbols) |
-| `GET /api/history?symbol=AAPL&days=400` | Daily closes for charts |
+| **Sentiment** — finance-tuned lexicon scoring (bullish/bearish terms, negation, intensifiers, phrases like "guidance cut", emoji 🚀📉), every score explainable by its matched terms | Sentiment-over-time chart, mix bar, stance badges, KPI deltas |
+| **Ticker extraction** — cashtags with per-ticker stance, trend, bull/bear counts and engagement conversion | Ticker board, ticker filter, chips on every post |
+| **Timing** — posting cadence, streaks, weekday × hour heatmap in US market time | "When they post" heatmap, posts/week tile |
+| **Engagement** — likes/reposts over time, engagement per post, does-conviction-pay scatter | Engagement chart, scatter, top posts |
+| **Vocabulary** — most frequent words with stopwords and tickers removed | Vocabulary bars |
 
-Bare tickers are treated as US listings (`aapl` → `aapl.us`); add a suffix for other exchanges (`sap.de`). Responses are cache-friendly (`s-maxage`) so a CDN absorbs most traffic.
+Everything is scoped by one filter row (date range · ticker · sentiment); all charts re-render against the same slice. Each chart ships hover tooltips, keyboard focus, and a table-view twin.
 
-## Run it
+## Always up to date
+
+- The server keeps the timeline cached and pulls **incremental updates** (`since_id`) from the X API v2 every 2 minutes.
+- The client polls `/api/feed` on the same cadence; during refetch the previous render is held at reduced opacity — no flashes.
+
+## Setup
 
 ```bash
 npm install
-npm run dev
-# open http://localhost:3000
+npm run dev   # http://localhost:3000
 ```
 
-Deploys as-is to Netlify (see `netlify.toml`) or anywhere Next.js runs. Behind a corporate proxy, `HTTPS_PROXY` is honored for the upstream market-data fetches.
+With no configuration the dashboard runs on a clearly-labelled **deterministic sample corpus**, so every chart is demonstrable offline. To go live:
+
+| Env var | Purpose |
+| --- | --- |
+| `X_BEARER_TOKEN` | X API v2 bearer token (App-only). Required for live data — the timeline endpoint needs a paid API tier. |
+| `X_USERNAME` | Account to analyze (default `aleabitoreddit`) |
+| `X_DISPLAY_NAME` | Display name shown in the UI (default `Serenity`) |
+
+Deploys as-is to Netlify (`netlify.toml`) or anywhere Next.js runs. `HTTPS_PROXY` is honored for upstream fetches.
+
+## Design
+
+Charts follow a validated dataviz method: palette checked for CVD separation, lightness band, chroma and contrast (light **and** dark mode are separately selected sets, not an automatic flip); diverging blue↔red carries sentiment polarity; a sequential blue ramp carries magnitude; marks are thin with surface gaps and rings; tooltips enhance but never gate — every value is reachable through direct labels or the table views.
+
+## Stack
+
+Next.js (App Router, TypeScript) · plain CSS · zero chart libraries (hand-rolled SVG) · one API route proxying X API v2.
 
 ## Disclaimer
 
-Prices are delayed and provided for information only. Nothing here is investment advice.
+Sentiment scores are lexicon-based estimates of the language in posts. Nothing here is investment advice.
 
 ## License
 
