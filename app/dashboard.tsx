@@ -19,7 +19,9 @@ import {
   wordFrequency,
   type Filters,
 } from '@/lib/analysis';
+import { IMPORT_STORAGE_KEY, reviveImport, serializeImport } from '@/lib/importer';
 import { engagement, type FeedResponse, type Post, type SentimentLabel } from '@/lib/types';
+import ImportPanel from './import-panel';
 import {
   ActivityHeatmap,
   DivergingBar,
@@ -157,6 +159,9 @@ export default function Dashboard() {
   const [error, setError] = useState(false);
   const [filters, setFilters] = useState<Filters>({ days: 90, ticker: null, sentiment: null });
   const [tip, setTip] = useTip();
+  const [imported, setImported] = useState<Post[] | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
+  const [importNote, setImportNote] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const load = useCallback(async () => {
@@ -181,7 +186,59 @@ export default function Dashboard() {
     };
   }, [load]);
 
-  const posts = feed?.posts ?? [];
+  // Revive a previous import (sentiment/tickers re-derived so lexicon updates apply).
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(IMPORT_STORAGE_KEY);
+      if (raw) {
+        const revived = reviveImport(raw);
+        if (revived?.length) setImported(revived);
+      }
+    } catch {
+      // Storage blocked — imports just won't persist.
+    }
+  }, []);
+
+  const applyImport = useCallback((newPosts: Post[]) => {
+    setImported(newPosts);
+    setImportOpen(false);
+    try {
+      localStorage.setItem(IMPORT_STORAGE_KEY, serializeImport(newPosts));
+      setImportNote(null);
+    } catch {
+      setImportNote('Import too large to persist — it will last for this session only.');
+    }
+  }, []);
+
+  const clearImport = useCallback(() => {
+    setImported(null);
+    try {
+      localStorage.removeItem(IMPORT_STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Imported posts replace sample data outright, and merge with live data
+  // (deduped by id; live wins — its engagement counts are fresher).
+  const posts = useMemo(() => {
+    const base = feed?.posts ?? [];
+    if (!imported?.length) return base;
+    if (feed?.source !== 'live') return imported;
+    const byId = new Map(imported.map((p) => [p.id, p]));
+    for (const p of base) byId.set(p.id, p);
+    return [...byId.values()].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  }, [feed, imported]);
+
+  const usingImport = Boolean(imported?.length);
+  const sourceLabel =
+    feed?.source === 'live'
+      ? usingImport
+        ? 'live + imported'
+        : 'live via X API'
+      : usingImport
+        ? 'imported data'
+        : 'sample data';
   const filtered = useMemo(() => filterPosts(posts, filters), [posts, filters]);
   const prev = useMemo(() => previousPeriod(posts, filters), [posts, filters]);
 
@@ -219,10 +276,28 @@ export default function Dashboard() {
     <div className="dash container">
       <TipBox tip={tip} />
 
-      {feed.source === 'sample' && (
+      {feed.source === 'sample' && !usingImport && (
         <p className="banner" role="status">
           <strong>Sample data.</strong> {feed.note} Set <code>X_BEARER_TOKEN</code> to analyze the real{' '}
-          <strong>@{feed.username}</strong> timeline — every chart below works identically.
+          <strong>@{feed.username}</strong> timeline, or{' '}
+          <button type="button" className="banner-link" onClick={() => setImportOpen(true)}>
+            import posts
+          </button>{' '}
+          — no API needed.
+        </p>
+      )}
+      {usingImport && (
+        <p className="banner" role="status">
+          <strong>{feed.source === 'live' ? 'Live + imported.' : 'Imported data.'}</strong> Analyzing{' '}
+          {imported!.length.toLocaleString()} imported posts
+          {feed.source === 'live' ? ' merged with the live timeline' : ''}. {importNote}{' '}
+          <button type="button" className="banner-link" onClick={() => setImportOpen(true)}>
+            Update import
+          </button>{' '}
+          ·{' '}
+          <button type="button" className="banner-link" onClick={clearImport}>
+            Clear
+          </button>
         </p>
       )}
       {error && (
@@ -230,6 +305,8 @@ export default function Dashboard() {
           Refresh failed — showing the last good data.
         </p>
       )}
+
+      {importOpen && <ImportPanel onApply={applyImport} onClose={() => setImportOpen(false)} />}
 
       {/* -------- filter row: scopes everything below -------- */}
       <div className="filters">
@@ -268,9 +345,12 @@ export default function Dashboard() {
             </option>
           ))}
         </select>
+        <button type="button" className="card-toggle" onClick={() => setImportOpen((v) => !v)}>
+          Import
+        </button>
         <span className="filters-meta">
-          {filtered.length.toLocaleString()} posts · updated {fmtDateTime(feed.fetchedAt)} ·{' '}
-          {feed.source === 'live' ? 'live via X API' : 'sample data'} · auto-refreshes
+          {filtered.length.toLocaleString()} posts · updated {fmtDateTime(feed.fetchedAt)} · {sourceLabel} ·
+          auto-refreshes
         </span>
       </div>
 

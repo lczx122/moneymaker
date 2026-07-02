@@ -19,6 +19,18 @@ Everything is scoped by one filter row (date range · ticker · sentiment); all 
 - The server keeps the timeline cached and pulls **incremental updates** (`since_id`) from the X API v2 every 2 minutes.
 - The client polls `/api/feed` on the same cadence; during refetch the previous render is held at reduced opacity — no flashes.
 
+## Getting data in — two paths
+
+**1. Import (free, no API).** Click **Import** on the dashboard and paste or upload posts. Auto-detected formats:
+
+- An X data-archive `tweets.js` (`window.YTD.tweets.part0 = [{ tweet: {…} }]`)
+- Any **JSON array** of post objects — flexible field names (`text`/`full_text`/`content`, `date`/`created_at`/`timestamp`/epoch, `likes`/`favorite_count`, `retweets`/`reposts`, …), so most scraper and export tools work as-is
+- **CSV/TSV** with a header row (`text` + `date` required; engagement columns picked up when present; quoted fields with commas/newlines handled)
+
+Imports are parsed, scored and stored in your browser (`localStorage`) — nothing is uploaded anywhere. They survive reloads and can be cleared with one click.
+
+**2. Live X API (paid).** Set `X_BEARER_TOKEN` and the server backfills the timeline and polls for new posts. When both are present, live and imported posts are **merged and deduped by id** — the import fills deep history past the API's ~3200-post cap, live keeps engagement counts fresh.
+
 ## Setup
 
 ```bash
@@ -26,7 +38,7 @@ npm install
 npm run dev   # http://localhost:3000
 ```
 
-With no configuration the dashboard runs on a clearly-labelled **deterministic sample corpus**, so every chart is demonstrable offline. To go live:
+With no configuration the dashboard runs on a clearly-labelled **deterministic sample corpus**, so every chart is demonstrable offline. Env vars for live mode:
 
 | Env var | Purpose |
 | --- | --- |
