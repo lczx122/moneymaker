@@ -7,19 +7,15 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: 'OGSmith — Open Graph images from a URL',
-    template: '%s — OGSmith',
+    default: 'Serenity — a calm stock tracker',
+    template: '%s — Serenity',
   },
   description:
-    'Automatic Open Graph and social card images for every page of your site. One URL in your meta tags, no design work, flat $5/month.',
+    'A calm, no-account stock tracker. Watch tickers, follow your portfolio and read gentle charts — no API keys, no sign-up, your data stays in your browser.',
   openGraph: {
-    title: 'OGSmith — Open Graph images from a URL',
-    description: 'Automatic social card images for every page of your site. One URL, flat $5/month.',
-    images: [
-      '/api/og?template=gradient&title=Open%20Graph%20images%20from%20a%20URL&subtitle=Automatic%20social%20cards%20for%20every%20page%20of%20your%20site&site=OGSmith',
-    ],
+    title: 'Serenity — a calm stock tracker',
+    description: 'Watch the market without the noise. No account, no keys, data stays in your browser.',
   },
-  twitter: { card: 'summary_large_image' },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -29,25 +25,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <nav className="nav">
           <div className="container nav-inner">
             <Link href="/" className="logo">
-              <span className="logo-mark" />
-              OGSmith
+              <span className="logo-mark" aria-hidden />
+              Serenity
             </Link>
-            <div className="nav-links">
-              <Link href="/playground">Playground</Link>
-              <Link href="/docs">Docs</Link>
-              <Link href="/#pricing">Pricing</Link>
-              <Link href="/playground" className="btn btn-primary">
-                Try it free
-              </Link>
-            </div>
+            <span className="nav-tag">a calm stock tracker</span>
           </div>
         </nav>
         {children}
         <footer className="footer">
           <div className="container footer-inner">
-            <span>© {new Date().getFullYear()} OGSmith. Images rendered fresh, cached forever.</span>
+            <span>Prices are delayed and for information only — not investment advice.</span>
             <span>
-              <Link href="/docs">API docs</Link> · <Link href="/playground">Playground</Link>
+              Data via <a href="https://stooq.com" rel="noreferrer" target="_blank">stooq.com</a> · watchlist lives
+              in your browser
             </span>
           </div>
         </footer>

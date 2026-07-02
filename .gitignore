@@ -3,7 +3,7 @@ node_modules/
 out/
 .env
 .env.local
-.netlify/
 *.tsbuildinfo
 next-env.d.ts
+.netlify/
 .DS_Store

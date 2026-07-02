@@ -1,55 +1,40 @@
-# OGSmith ⚒️
+# Serenity 🌿
 
-**Open Graph images from a URL.** Drop one line in your meta-tag template and every page of your site gets an automatic, polished social card — no design tools, no build step, no SDK.
-
-```html
-<meta property="og:image"
-  content="https://your-ogsmith.netlify.app/api/og?template=blog&title=My%20post%20title&site=myblog.com" />
-```
-
-Works anywhere you can print a page title into a template: **Hugo, Jekyll, Astro, Eleventy, Ghost, WordPress, Webflow, plain HTML**.
-
-## Why
-
-If you run Next.js you have `@vercel/og`. Everyone else either screenshots cards by hand, pays $19–49/month for a template image API, or ships ugly default previews. OGSmith is the missing low end: free with a small badge, **flat $5/month** without it.
+**A calm stock tracker.** Watch the tickers you care about, note what you hold, and let the rest of the noise go. No account, no API keys, no database — your watchlist lives in your browser.
 
 ## Features
 
-- **5 templates** — `gradient`, `blog`, `minimal`, `split`, `terminal` — themed light/dark with your accent color
-- **Edge-cached** — each unique URL renders once (~300 ms), then serves as a static file for a year
-- **One GET endpoint** — the whole API fits in a meta tag
-- **Free tier** — all templates, 100 fresh renders/day, small "made with OGSmith" badge
-- **Pro ($5/mo flat)** — no badge, custom logo, 50k renders/month
+- **Watchlist** — add any ticker (`AAPL`, `VTI`, `BRK-B`, `SAP.DE`, `^SPX`); quotes refresh every minute
+- **Portfolio** — optionally record shares and average cost per holding to see value, day change and all-time gain
+- **Gentle charts** — sparklines on every row, expandable 1M / 3M / 1Y charts, all dependency-free SVG
+- **No accounts, no keys** — market data comes from [stooq.com](https://stooq.com)'s free CSV endpoints; the watchlist persists in `localStorage`
+- **Graceful offline mode** — if the market feed is unreachable, the app switches to clearly-labelled deterministic sample data instead of breaking
 
 ## Stack
 
-Next.js (App Router) · [satori](https://github.com/vercel/satori) + resvg for rendering · Upstash Redis for API keys & rate limits · Stripe Payment Links for billing. Designed to run entirely on free tiers (Netlify + Upstash).
+Next.js (App Router, TypeScript) · plain CSS · zero client-side dependencies beyond React. Two small API routes proxy Stooq and normalize its CSV:
 
-## Self-hosting
+| Route | Purpose |
+| --- | --- |
+| `GET /api/quote?symbols=AAPL,MSFT` | Delayed snapshot quotes (≤30 symbols) |
+| `GET /api/history?symbol=AAPL&days=400` | Daily closes for charts |
+
+Bare tickers are treated as US listings (`aapl` → `aapl.us`); add a suffix for other exchanges (`sap.de`). Responses are cache-friendly (`s-maxage`) so a CDN absorbs most traffic.
+
+## Run it
 
 ```bash
 npm install
 npm run dev
-# open http://localhost:3000/playground
+# open http://localhost:3000
 ```
 
-It works with zero configuration ("demo mode"): images render, the badge is always on unless you set `OGSMITH_MASTER_KEY` and pass it as `?key=`. To enable paid keys and rate limiting, configure the environment variables in [`.env.example`](.env.example). Full deployment instructions: [`docs/SETUP.md`](docs/SETUP.md).
+Deploys as-is to Netlify (see `netlify.toml`) or anywhere Next.js runs. Behind a corporate proxy, `HTTPS_PROXY` is honored for the upstream market-data fetches.
 
-## API
+## Disclaimer
 
-See the [/docs page](app/docs/page.tsx) of a running instance, or skim:
-
-| Param | Notes |
-| --- | --- |
-| `title` | the headline (required, in practice) |
-| `subtitle` | supporting line |
-| `site` | brand/site name |
-| `template` | `gradient` (default) · `blog` · `minimal` · `split` · `terminal` |
-| `theme` | `dark` (default) · `light` |
-| `accent` | hex without `#`, e.g. `f59e0b` |
-| `logo` | https URL of a square logo (Pro) |
-| `key` | API key (Pro) |
+Prices are delayed and provided for information only. Nothing here is investment advice.
 
 ## License
 
-MIT for the code. Inter font included under the [SIL Open Font License](assets/fonts/LICENSE-OFL.txt).
+MIT.
